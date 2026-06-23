@@ -1,0 +1,1202 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Arbre Généalogique Familial</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ivoire: #FAF7F2;
+    --ivoire-sombre: #F0EBE1;
+    --brun: #2C1A0E;
+    --brun-clair: #5C3D1E;
+    --ambre: #C8842A;
+    --ambre-clair: #E8A84A;
+    --sauge: #6B8C6B;
+    --sauge-clair: #8FAE8F;
+    --rouge-doux: #C0544A;
+    --gris: #8A7A6A;
+    --ombre: rgba(44,26,14,0.12);
+  }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--ivoire);
+    color: var(--brun);
+    min-height: 100vh;
+  }
+
+  /* ========== NAVIGATION ========== */
+  nav {
+    background: var(--brun);
+    padding: 0 2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 64px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 16px var(--ombre);
+  }
+  nav .logo {
+    font-family: 'Playfair Display', serif;
+    color: var(--ambre-clair);
+    font-size: 1.3rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+  }
+  nav .logo span { color: var(--ivoire); font-weight: 400; }
+  .nav-tabs { display: flex; gap: 0.5rem; }
+  .nav-tab {
+    background: none;
+    border: none;
+    color: rgba(250,247,242,0.55);
+    font-family: 'Inter', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 500;
+    padding: 0.5rem 1.1rem;
+    border-radius: 6px;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.03em;
+  }
+  .nav-tab:hover { color: var(--ivoire); background: rgba(250,247,242,0.08); }
+  .nav-tab.active { color: var(--ambre-clair); background: rgba(200,132,42,0.15); }
+
+  /* ========== PAGES ========== */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* ========== HERO ========== */
+  .hero {
+    background: linear-gradient(135deg, var(--brun) 0%, var(--brun-clair) 100%);
+    padding: 3.5rem 2rem 2.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: url("data:image/svg+xml,%3Csvg width='60' height='60' viewBox='0 0 60 60' xmlns='http://www.w3.org/2000/svg'%3E%3Cg fill='none' fill-rule='evenodd'%3E%3Cg fill='%23C8842A' fill-opacity='0.06'%3E%3Ccircle cx='30' cy='30' r='2'/%3E%3C/g%3E%3C/g%3E%3C/svg%3E");
+  }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    color: var(--ivoire);
+    line-height: 1.2;
+    position: relative;
+  }
+  .hero h1 em { color: var(--ambre-clair); font-style: normal; }
+  .hero p {
+    color: rgba(250,247,242,0.7);
+    margin-top: 0.8rem;
+    font-size: 1rem;
+    font-weight: 300;
+    position: relative;
+  }
+
+  /* ========== FORMULAIRE ========== */
+  .form-container {
+    max-width: 680px;
+    margin: 2.5rem auto;
+    padding: 0 1.5rem;
+  }
+  .form-card {
+    background: white;
+    border-radius: 16px;
+    padding: 2.5rem;
+    box-shadow: 0 4px 32px var(--ombre);
+    border: 1px solid var(--ivoire-sombre);
+  }
+  .form-section-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    color: var(--brun);
+    margin-bottom: 1.2rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 2px solid var(--ambre);
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+  .form-section-title .icon { color: var(--ambre); font-size: 1.1rem; }
+  .form-group { margin-bottom: 1.2rem; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--brun-clair);
+    margin-bottom: 0.35rem;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+  }
+  label .req { color: var(--ambre); }
+  input, select, textarea {
+    width: 100%;
+    padding: 0.7rem 0.9rem;
+    border: 1.5px solid #DDD4C4;
+    border-radius: 8px;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.95rem;
+    color: var(--brun);
+    background: var(--ivoire);
+    transition: border-color 0.2s, box-shadow 0.2s;
+    outline: none;
+  }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--ambre);
+    box-shadow: 0 0 0 3px rgba(200,132,42,0.12);
+    background: white;
+  }
+  textarea { resize: vertical; min-height: 80px; }
+
+  .section-divider {
+    border: none;
+    border-top: 1px dashed #DDD4C4;
+    margin: 2rem 0;
+  }
+
+  /* Siblings dynamiques */
+  .siblings-list { display: flex; flex-direction: column; gap: 0.6rem; }
+  .sibling-item {
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .sibling-item input { flex: 1; }
+  .sibling-status {
+    flex-shrink: 0;
+    padding: 0.7rem 0.7rem;
+    border: 1.5px solid #DDD4C4;
+    border-radius: 8px;
+    background: var(--ivoire);
+    font-size: 0.85rem;
+    cursor: pointer;
+    color: var(--gris);
+    transition: all 0.2s;
+  }
+  .sibling-status.vivant { color: var(--sauge); border-color: var(--sauge); background: rgba(107,140,107,0.08); }
+  .sibling-status.decede { color: var(--rouge-doux); border-color: var(--rouge-doux); background: rgba(192,84,74,0.08); }
+  .btn-add-sibling {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    background: none;
+    border: 1.5px dashed var(--ambre);
+    color: var(--ambre);
+    border-radius: 8px;
+    padding: 0.5rem 1rem;
+    font-size: 0.88rem;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 0.4rem;
+  }
+  .btn-add-sibling:hover { background: rgba(200,132,42,0.07); }
+  .btn-remove {
+    background: none;
+    border: none;
+    color: #CCC;
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 0 0.2rem;
+    transition: color 0.2s;
+    flex-shrink: 0;
+  }
+  .btn-remove:hover { color: var(--rouge-doux); }
+
+  /* Submit */
+  .btn-submit {
+    width: 100%;
+    padding: 1rem;
+    background: linear-gradient(135deg, var(--ambre) 0%, var(--ambre-clair) 100%);
+    border: none;
+    border-radius: 10px;
+    color: white;
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.25s;
+    box-shadow: 0 4px 16px rgba(200,132,42,0.3);
+    margin-top: 1.5rem;
+    letter-spacing: 0.02em;
+  }
+  .btn-submit:hover { transform: translateY(-2px); box-shadow: 0 6px 24px rgba(200,132,42,0.4); }
+  .btn-submit:active { transform: translateY(0); }
+
+  /* Toast */
+  .toast {
+    position: fixed;
+    bottom: 2rem;
+    left: 50%;
+    transform: translateX(-50%) translateY(100px);
+    background: var(--sauge);
+    color: white;
+    padding: 0.9rem 1.8rem;
+    border-radius: 50px;
+    font-weight: 500;
+    font-size: 0.95rem;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    z-index: 1000;
+    white-space: nowrap;
+  }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  /* ========== ADMIN ========== */
+  .admin-header {
+    padding: 1.5rem 2rem;
+    background: white;
+    border-bottom: 1px solid var(--ivoire-sombre);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 1rem;
+  }
+  .admin-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.4rem;
+    color: var(--brun);
+  }
+  .admin-controls { display: flex; gap: 0.7rem; flex-wrap: wrap; }
+  .btn-action {
+    padding: 0.55rem 1.1rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+  }
+  .btn-primary { background: var(--ambre); color: white; }
+  .btn-primary:hover { background: var(--ambre-clair); }
+  .btn-outline { background: none; border: 1.5px solid var(--brun-clair); color: var(--brun-clair); }
+  .btn-outline:hover { background: var(--ivoire-sombre); }
+  .btn-danger { background: none; border: 1.5px solid var(--rouge-doux); color: var(--rouge-doux); }
+  .btn-danger:hover { background: rgba(192,84,74,0.07); }
+
+  /* Stats */
+  .stats-bar {
+    display: flex;
+    gap: 1rem;
+    padding: 1rem 2rem;
+    background: var(--ivoire-sombre);
+    border-bottom: 1px solid #DDD4C4;
+    flex-wrap: wrap;
+  }
+  .stat {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.85rem;
+    color: var(--gris);
+  }
+  .stat strong { color: var(--brun); font-size: 1rem; }
+
+  /* Tree canvas */
+  .tree-container {
+    width: 100%;
+    overflow: auto;
+    position: relative;
+    background: var(--ivoire);
+    min-height: 500px;
+    cursor: grab;
+  }
+  .tree-container:active { cursor: grabbing; }
+  .tree-svg-wrapper {
+    padding: 2rem;
+    min-width: fit-content;
+  }
+
+  /* Membres list */
+  .members-panel {
+    padding: 1.5rem 2rem;
+  }
+  .members-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 1rem;
+    margin-top: 1rem;
+  }
+  .member-card {
+    background: white;
+    border-radius: 12px;
+    padding: 1.2rem;
+    border: 1px solid var(--ivoire-sombre);
+    box-shadow: 0 2px 8px var(--ombre);
+    transition: box-shadow 0.2s;
+  }
+  .member-card:hover { box-shadow: 0 4px 16px var(--ombre); }
+  .member-card-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.05rem;
+    color: var(--brun);
+    font-weight: 600;
+  }
+  .member-card-meta {
+    font-size: 0.82rem;
+    color: var(--gris);
+    margin-top: 0.3rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+  }
+  .member-card-actions {
+    display: flex;
+    gap: 0.5rem;
+    margin-top: 0.8rem;
+  }
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.75rem;
+    padding: 0.2rem 0.6rem;
+    border-radius: 50px;
+    font-weight: 500;
+  }
+  .badge-vivant { background: rgba(107,140,107,0.12); color: var(--sauge); }
+  .badge-decede { background: rgba(192,84,74,0.1); color: var(--rouge-doux); }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 4rem 2rem;
+    color: var(--gris);
+  }
+  .empty-state .empty-icon { font-size: 3rem; margin-bottom: 1rem; }
+  .empty-state h3 { font-family: 'Playfair Display', serif; color: var(--brun-clair); margin-bottom: 0.5rem; }
+
+  /* Tabs admin */
+  .admin-tabs {
+    display: flex;
+    padding: 0 2rem;
+    border-bottom: 1px solid #DDD4C4;
+    background: white;
+  }
+  .admin-tab {
+    padding: 0.8rem 1.3rem;
+    border: none;
+    background: none;
+    font-family: 'Inter', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 500;
+    color: var(--gris);
+    cursor: pointer;
+    border-bottom: 2.5px solid transparent;
+    transition: all 0.2s;
+    margin-bottom: -1px;
+  }
+  .admin-tab.active { color: var(--ambre); border-bottom-color: var(--ambre); }
+  .admin-tab:hover:not(.active) { color: var(--brun-clair); }
+
+  .admin-panel { display: none; }
+  .admin-panel.active { display: block; }
+
+  /* SVG Tree */
+  .person-node { cursor: pointer; }
+  .person-node:hover .node-box { filter: brightness(1.05); }
+  .node-box { transition: all 0.3s; }
+
+  /* Modal */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(44,26,14,0.5);
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.25s;
+    padding: 1rem;
+  }
+  .modal-overlay.open { opacity: 1; pointer-events: all; }
+  .modal {
+    background: white;
+    border-radius: 16px;
+    padding: 2rem;
+    width: 100%;
+    max-width: 480px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+    transform: scale(0.95);
+    transition: transform 0.25s;
+    max-height: 90vh;
+    overflow-y: auto;
+  }
+  .modal-overlay.open .modal { transform: scale(1); }
+  .modal-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.3rem;
+    color: var(--brun);
+    margin-bottom: 1.2rem;
+  }
+  .modal-detail { font-size: 0.9rem; color: var(--gris); margin-bottom: 0.5rem; }
+  .modal-detail strong { color: var(--brun); font-weight: 600; }
+  .modal-actions { display: flex; gap: 0.7rem; margin-top: 1.5rem; justify-content: flex-end; }
+
+  /* Zoom controls */
+  .zoom-controls {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+    z-index: 10;
+  }
+  .zoom-btn {
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    border: 1.5px solid #DDD4C4;
+    background: white;
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: var(--brun-clair);
+    box-shadow: 0 2px 8px var(--ombre);
+    transition: all 0.2s;
+  }
+  .zoom-btn:hover { background: var(--ivoire-sombre); }
+
+  @media (max-width: 600px) {
+    .form-row { grid-template-columns: 1fr; }
+    .form-card { padding: 1.5rem; }
+    .admin-header { flex-direction: column; align-items: flex-start; }
+  }
+
+  @media print {
+    nav, .admin-controls, .zoom-controls, .admin-tabs { display: none !important; }
+    .tree-container { overflow: visible; }
+  }
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">Racines <span>Familiales</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="showPage('formulaire')">📝 Formulaire</button>
+    <button class="nav-tab" onclick="showPage('admin')">🌳 Arbre Admin</button>
+  </div>
+</nav>
+
+<!-- ===== PAGE FORMULAIRE ===== -->
+<div id="page-formulaire" class="page active">
+  <div class="hero">
+    <h1>Rejoins notre <em>arbre familial</em></h1>
+    <p>Remplis ce formulaire pour que ta branche apparaisse dans l'arbre de famille.</p>
+  </div>
+
+  <div class="form-container">
+    <div class="form-card">
+
+      <!-- Infos personnelles -->
+      <div class="form-section-title"><span class="icon">👤</span> Tes informations</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Prénom <span class="req">*</span></label>
+          <input type="text" id="prenom" placeholder="Ex: Marie" required>
+        </div>
+        <div class="form-group">
+          <label>Nom de famille <span class="req">*</span></label>
+          <input type="text" id="nom" placeholder="Ex: Dupont">
+        </div>
+      </div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Date de naissance</label>
+          <input type="date" id="naissance">
+        </div>
+        <div class="form-group">
+          <label>Statut</label>
+          <select id="statut">
+            <option value="vivant">Vivant(e)</option>
+            <option value="decede">Décédé(e)</option>
+          </select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Ville / Pays de résidence</label>
+        <input type="text" id="lieu" placeholder="Ex: Paris, France">
+      </div>
+
+      <hr class="section-divider">
+
+      <!-- Parents -->
+      <div class="form-section-title"><span class="icon">👨‍👩‍👧</span> Tes parents</div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Prénom & Nom du père</label>
+          <input type="text" id="pere" placeholder="Ex: Jean Dupont">
+        </div>
+        <div class="form-group">
+          <label>Prénom & Nom de la mère</label>
+          <input type="text" id="mere" placeholder="Ex: Claire Martin">
+        </div>
+      </div>
+
+      <hr class="section-divider">
+
+      <!-- Fratrie -->
+      <div class="form-section-title"><span class="icon">👫</span> Tes frères & sœurs</div>
+      <p style="font-size:0.85rem; color:var(--gris); margin-bottom:1rem;">Inclus les demi-frères/sœurs si tu le souhaites.</p>
+      <div class="siblings-list" id="siblings-list"></div>
+      <button class="btn-add-sibling" onclick="addSibling()">+ Ajouter un frère / une sœur</button>
+
+      <hr class="section-divider">
+
+      <!-- Conjoint -->
+      <div class="form-section-title"><span class="icon">💑</span> Ton conjoint(e) <span style="font-family:Inter;font-weight:300;font-size:0.85rem;color:var(--gris)">(optionnel)</span></div>
+      <div class="form-row">
+        <div class="form-group">
+          <label>Prénom & Nom</label>
+          <input type="text" id="conjoint" placeholder="Ex: Paul Bernard">
+        </div>
+        <div class="form-group">
+          <label>Statut</label>
+          <select id="conjoint-statut">
+            <option value="">— Choisir —</option>
+            <option value="marie">Marié(e)</option>
+            <option value="concubin">En couple / Concubin(e)</option>
+            <option value="divorce">Divorcé(e)</option>
+            <option value="veuf">Veuf / Veuve</option>
+          </select>
+        </div>
+      </div>
+
+      <hr class="section-divider">
+
+      <!-- Notes -->
+      <div class="form-section-title"><span class="icon">📝</span> Notes <span style="font-family:Inter;font-weight:300;font-size:0.85rem;color:var(--gris)">(optionnel)</span></div>
+      <div class="form-group">
+        <textarea id="notes" placeholder="Anecdotes, informations supplémentaires, corrections à signaler..."></textarea>
+      </div>
+
+      <button class="btn-submit" onclick="submitForm()">✅ Envoyer mes informations</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== PAGE ADMIN ===== -->
+<div id="page-admin" class="page">
+  <div class="admin-header">
+    <h2>🌳 Arbre Généalogique — Vue Admin</h2>
+    <div class="admin-controls">
+      <button class="btn-action btn-primary" onclick="buildTree()">🔄 Reconstruire l'arbre</button>
+      <button class="btn-action btn-outline" onclick="window.print()">🖨️ Imprimer</button>
+      <button class="btn-action btn-danger" onclick="clearAll()">🗑️ Tout effacer</button>
+    </div>
+  </div>
+
+  <div class="stats-bar" id="stats-bar">
+    <div class="stat"><strong id="stat-membres">0</strong> membres</div>
+    <div class="stat"><strong id="stat-generations">0</strong> générations</div>
+    <div class="stat"><strong id="stat-familles">0</strong> familles nucléaires</div>
+  </div>
+
+  <div class="admin-tabs">
+    <button class="admin-tab active" onclick="switchAdminTab('arbre')">🌳 Arbre visuel</button>
+    <button class="admin-tab" onclick="switchAdminTab('membres')">👥 Liste des membres</button>
+  </div>
+
+  <!-- Arbre SVG -->
+  <div id="panel-arbre" class="admin-panel active">
+    <div class="tree-container" id="tree-container">
+      <div class="zoom-controls">
+        <button class="zoom-btn" onclick="changeZoom(0.15)">＋</button>
+        <button class="zoom-btn" onclick="changeZoom(-0.15)">－</button>
+        <button class="zoom-btn" onclick="resetZoom()" title="Réinitialiser">⟳</button>
+      </div>
+      <div class="tree-svg-wrapper" id="tree-svg-wrapper">
+        <div class="empty-state" id="tree-empty">
+          <div class="empty-icon">🌱</div>
+          <h3>L'arbre est vide</h3>
+          <p>Les membres qui remplissent le formulaire apparaîtront ici.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Liste membres -->
+  <div id="panel-membres" class="admin-panel">
+    <div class="members-panel">
+      <div class="members-grid" id="members-grid">
+        <div class="empty-state" style="grid-column:1/-1">
+          <div class="empty-icon">👥</div>
+          <h3>Aucun membre encore</h3>
+          <p>Les inscriptions apparaîtront ici.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Modal détail membre -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <h3 class="modal-title" id="modal-name"></h3>
+    <div id="modal-content"></div>
+    <div class="modal-actions">
+      <button class="btn-action btn-danger" onclick="deleteMember()" id="modal-delete">🗑️ Supprimer</button>
+      <button class="btn-action btn-primary" onclick="closeModal()">Fermer</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<!-- Loading overlay -->
+<div id="loading-overlay" style="position:fixed;inset:0;background:rgba(250,247,242,0.92);z-index:999;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1rem;">
+  <div style="font-size:2.5rem;">🌳</div>
+  <div style="font-family:'Playfair Display',serif;font-size:1.2rem;color:#2C1A0E;">Connexion à la base de données…</div>
+  <div style="width:40px;height:4px;background:#DDD4C4;border-radius:4px;overflow:hidden;">
+    <div style="height:100%;background:#C8842A;border-radius:4px;animation:loadBar 1.2s ease-in-out infinite alternate;"></div>
+  </div>
+  <style>@keyframes loadBar{from{width:10%}to{width:100%}}</style>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getFirestore, collection, addDoc, getDocs, deleteDoc, doc, onSnapshot, setDoc } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+// ===== FIREBASE CONFIG =====
+const firebaseConfig = {
+  apiKey: "AIzaSyCx8zfokmHmmcbCiS_s257jmYtdmC2b3ds",
+  authDomain: "arbre-familial-388c9.firebaseapp.com",
+  projectId: "arbre-familial-388c9",
+  storageBucket: "arbre-familial-388c9.firebasestorage.app",
+  messagingSenderId: "136413797680",
+  appId: "1:136413797680:web:2e2f87e5c6d5824d5e7cf5"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const membersCol = collection(db, "membres");
+
+// ===== DATA STORE =====
+let members = [];
+let currentZoom = 1;
+let currentMemberId = null;
+
+// Écoute en temps réel Firestore
+onSnapshot(membersCol, (snapshot) => {
+  members = snapshot.docs.map(d => ({ ...d.data(), _docId: d.id }));
+  document.getElementById('loading-overlay').style.display = 'none';
+  updateStats();
+  if (document.getElementById('page-admin').classList.contains('active')) {
+    buildTree();
+    renderMembersList();
+  }
+});
+
+async function saveData(member) {
+  try {
+    if (member._docId) {
+      const ref = doc(db, "membres", member._docId);
+      await setDoc(ref, member);
+    } else {
+      await addDoc(membersCol, member);
+    }
+  } catch(e) {
+    showToast('❌ Erreur de sauvegarde : ' + e.message, '#C0544A');
+  }
+}
+
+// ===== NAVIGATION =====
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  event.target.classList.add('active');
+  if (page === 'admin') {
+    updateStats();
+    buildTree();
+    renderMembersList();
+  }
+}
+
+function switchAdminTab(tab) {
+  document.querySelectorAll('.admin-tab').forEach(t => t.classList.remove('active'));
+  document.querySelectorAll('.admin-panel').forEach(p => p.classList.remove('active'));
+  event.target.classList.add('active');
+  document.getElementById('panel-' + tab).classList.add('active');
+}
+
+// ===== FORMULAIRE =====
+function addSibling() {
+  const list = document.getElementById('siblings-list');
+  const div = document.createElement('div');
+  div.className = 'sibling-item';
+  div.innerHTML = `
+    <input type="text" placeholder="Prénom & Nom" class="sibling-name">
+    <button class="sibling-status" onclick="toggleStatus(this)" title="Cliquer pour changer le statut">🟢</button>
+    <button class="btn-remove" onclick="this.parentElement.remove()">×</button>
+  `;
+  list.appendChild(div);
+}
+
+function toggleStatus(btn) {
+  if (btn.textContent === '🟢') {
+    btn.textContent = '✝️';
+    btn.className = 'sibling-status decede';
+    btn.title = 'Décédé(e)';
+  } else {
+    btn.textContent = '🟢';
+    btn.className = 'sibling-status vivant';
+    btn.title = 'Vivant(e)';
+  }
+}
+
+function getSiblings() {
+  const items = document.querySelectorAll('.sibling-item');
+  const result = [];
+  items.forEach(item => {
+    const name = item.querySelector('.sibling-name').value.trim();
+    const statusBtn = item.querySelector('.sibling-status');
+    if (name) {
+      result.push({
+        nom: name,
+        statut: statusBtn.textContent === '✝️' ? 'decede' : 'vivant'
+      });
+    }
+  });
+  return result;
+}
+
+function normalizeName(name) {
+  return name.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function findOrCreatePerson(fullName, statut = 'vivant') {
+  if (!fullName || !fullName.trim()) return null;
+  const normalized = normalizeName(fullName);
+  let existing = members.find(m => normalizeName(m.prenom + ' ' + m.nom) === normalized || normalizeName(m.prenom) === normalized);
+  if (!existing) {
+    const parts = fullName.trim().split(' ');
+    const prenom = parts[0];
+    const nom = parts.slice(1).join(' ') || '';
+    const newMember = {
+      id: Date.now() + Math.random(),
+      prenom,
+      nom,
+      naissance: '',
+      statut,
+      lieu: '',
+      pereId: null,
+      mereId: null,
+      fratrie: [],
+      conjoint: null,
+      notes: '',
+      fromForm: false
+    };
+    members.push(newMember);
+    return newMember;
+  }
+  return existing;
+}
+
+async function submitForm() {
+  const prenom = document.getElementById('prenom').value.trim();
+  const nom = document.getElementById('nom').value.trim();
+  if (!prenom) { showToast('⚠️ Le prénom est obligatoire.', '#C8842A'); return; }
+
+  const btn = document.querySelector('.btn-submit');
+  btn.textContent = '⏳ Envoi en cours…';
+  btn.disabled = true;
+
+  const statut = document.getElementById('statut').value;
+  const normalized = normalizeName(prenom + ' ' + nom);
+  let member = members.find(m => normalizeName(m.prenom + ' ' + m.nom) === normalized);
+
+  if (!member) {
+    member = {
+      id: Date.now(),
+      prenom,
+      nom,
+      naissance: document.getElementById('naissance').value,
+      statut,
+      lieu: document.getElementById('lieu').value.trim(),
+      pereId: null,
+      mereId: null,
+      fratrie: [],
+      conjoint: null,
+      notes: document.getElementById('notes').value.trim(),
+      fromForm: true
+    };
+    members.push(member);
+  } else {
+    member.fromForm = true;
+    member.naissance = document.getElementById('naissance').value || member.naissance;
+    member.statut = statut;
+    member.lieu = document.getElementById('lieu').value.trim() || member.lieu;
+    member.notes = document.getElementById('notes').value.trim() || member.notes;
+  }
+
+  const pereNom = document.getElementById('pere').value.trim();
+  if (pereNom) {
+    const pere = findOrCreatePerson(pereNom, 'vivant');
+    if (pere) member.pereId = pere.id;
+  }
+
+  const mereNom = document.getElementById('mere').value.trim();
+  if (mereNom) {
+    const mere = findOrCreatePerson(mereNom, 'vivant');
+    if (mere) member.mereId = mere.id;
+  }
+
+  const siblings = getSiblings();
+  siblings.forEach(sib => {
+    const sibMember = findOrCreatePerson(sib.nom, sib.statut);
+    if (sibMember && sibMember.id !== member.id) {
+      if (!member.fratrie.includes(sibMember.id)) member.fratrie.push(sibMember.id);
+      if (!sibMember.fratrie.includes(member.id)) sibMember.fratrie.push(member.id);
+      if (member.pereId && !sibMember.pereId) sibMember.pereId = member.pereId;
+      if (member.mereId && !sibMember.mereId) sibMember.mereId = member.mereId;
+    }
+  });
+
+  const conjointNom = document.getElementById('conjoint').value.trim();
+  if (conjointNom) {
+    const conjointMember = findOrCreatePerson(conjointNom, 'vivant');
+    if (conjointMember) {
+      member.conjoint = { id: conjointMember.id, statut: document.getElementById('conjoint-statut').value };
+    }
+  }
+
+  // Sauvegarder tous les membres modifiés
+  for (const m of members) {
+    await saveData(m);
+  }
+
+  btn.textContent = '✅ Envoyer mes informations';
+  btn.disabled = false;
+  showToast('✅ Tes informations ont bien été enregistrées !');
+  resetForm();
+}
+
+function resetForm() {
+  ['prenom','nom','naissance','lieu','pere','mere','conjoint','notes'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  document.getElementById('statut').value = 'vivant';
+  document.getElementById('conjoint-statut').value = '';
+  document.getElementById('siblings-list').innerHTML = '';
+}
+
+// ===== ARBRE GÉNÉALOGIQUE =====
+function buildTree() {
+  const wrapper = document.getElementById('tree-svg-wrapper');
+  const empty = document.getElementById('tree-empty');
+
+  if (members.length === 0) {
+    wrapper.innerHTML = '';
+    wrapper.appendChild(empty);
+    empty.style.display = 'block';
+    return;
+  }
+
+  const nodeW = 160, nodeH = 72, hGap = 30, vGap = 90;
+
+  // Assign generations
+  const genMap = {};
+  function assignGen(id, gen) {
+    if (genMap[id] !== undefined && genMap[id] <= gen) return;
+    genMap[id] = gen;
+    const m = members.find(x => x.id === id);
+    if (!m) return;
+    if (m.pereId) assignGen(m.pereId, gen - 1);
+    if (m.mereId) assignGen(m.mereId, gen - 1);
+  }
+  members.forEach(m => assignGen(m.id, 2));
+
+  // Normalize generations to start at 0
+  const gens = Object.values(genMap);
+  const minGen = Math.min(...gens);
+  Object.keys(genMap).forEach(id => genMap[id] -= minGen);
+
+  const maxGen = Math.max(...Object.values(genMap));
+  const genGroups = {};
+  members.forEach(m => {
+    const g = genMap[m.id] ?? 0;
+    if (!genGroups[g]) genGroups[g] = [];
+    genGroups[g].push(m.id);
+  });
+
+  // Position nodes
+  const positions = {};
+  const totalGens = maxGen + 1;
+  const svgH = totalGens * (nodeH + vGap) + vGap;
+
+  Object.keys(genGroups).sort((a,b) => a-b).forEach(g => {
+    const ids = genGroups[g];
+    const totalW = ids.length * nodeW + (ids.length - 1) * hGap;
+    ids.forEach((id, i) => {
+      positions[id] = {
+        x: i * (nodeW + hGap) + nodeW / 2,
+        y: parseInt(g) * (nodeH + vGap) + vGap / 2,
+        col: i,
+        totalW
+      };
+    });
+  });
+
+  // Centering
+  const maxW = Math.max(...Object.values(positions).map(p => p.totalW));
+  Object.keys(genGroups).sort((a,b) => a-b).forEach(g => {
+    const ids = genGroups[g];
+    const groupW = ids.length * nodeW + (ids.length - 1) * hGap;
+    const offsetX = (maxW - groupW) / 2;
+    ids.forEach((id, i) => {
+      positions[id].x = offsetX + i * (nodeW + hGap) + nodeW / 2;
+    });
+  });
+
+  const svgW = Math.max(maxW + nodeW, 600);
+
+  // Build SVG
+  let svg = `<svg width="${svgW}" height="${svgH}" xmlns="http://www.w3.org/2000/svg" id="tree-svg" style="font-family:'Inter',sans-serif;">
+  <defs>
+    <style>
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Playfair+Display:wght@600&display=swap');
+      .anim-line { stroke-dasharray: 1000; stroke-dashoffset: 1000; animation: drawLine 1.2s ease forwards; }
+      @keyframes drawLine { to { stroke-dashoffset: 0; } }
+    </style>
+  </defs>`;
+
+  // Draw connections
+  members.forEach(m => {
+    const pos = positions[m.id];
+    if (!pos) return;
+    if (m.pereId && positions[m.pereId]) {
+      const pp = positions[m.pereId];
+      const midY = (pp.y + nodeH/2 + pos.y - nodeH/2) / 2;
+      svg += `<path class="anim-line" d="M${pp.x},${pp.y + nodeH/2} L${pp.x},${midY} L${pos.x},${midY} L${pos.x},${pos.y - nodeH/2}"
+        fill="none" stroke="#6B8C6B" stroke-width="2" stroke-linecap="round" opacity="0.7"/>`;
+    }
+    if (m.mereId && positions[m.mereId]) {
+      const mp = positions[m.mereId];
+      const midY = (mp.y + nodeH/2 + pos.y - nodeH/2) / 2;
+      svg += `<path class="anim-line" d="M${mp.x},${mp.y + nodeH/2} L${mp.x},${midY} L${pos.x},${midY} L${pos.x},${pos.y - nodeH/2}"
+        fill="none" stroke="#6B8C6B" stroke-width="2" stroke-linecap="round" opacity="0.7"/>`;
+    }
+    // Conjoint link
+    if (m.conjoint && positions[m.conjoint.id]) {
+      const cp = positions[m.conjoint.id];
+      svg += `<line x1="${pos.x + nodeW/2}" y1="${pos.y}" x2="${cp.x - nodeW/2}" y2="${cp.y}"
+        stroke="#C8842A" stroke-width="1.5" stroke-dasharray="5,4" opacity="0.6"/>`;
+    }
+  });
+
+  // Draw nodes
+  members.forEach(m => {
+    const pos = positions[m.id];
+    if (!pos) return;
+    const x = pos.x - nodeW / 2;
+    const y = pos.y - nodeH / 2;
+    const isDecede = m.statut === 'decede';
+    const bgColor = isDecede ? '#EDE8E0' : 'white';
+    const borderColor = m.fromForm ? '#C8842A' : '#DDD4C4';
+    const textColor = isDecede ? '#8A7A6A' : '#2C1A0E';
+    const fullName = `${m.prenom} ${m.nom}`.trim();
+    const displayName = fullName.length > 18 ? fullName.substring(0, 16) + '…' : fullName;
+    const annee = m.naissance ? new Date(m.naissance).getFullYear() : '';
+    const symbol = isDecede ? '✝' : '';
+
+    svg += `<g class="person-node" onclick="showMemberModal('${m.id}')" style="cursor:pointer;">
+      <rect class="node-box" x="${x}" y="${y}" width="${nodeW}" height="${nodeH}" rx="10"
+        fill="${bgColor}" stroke="${borderColor}" stroke-width="${m.fromForm ? 2 : 1.5}"
+        filter="url(#shadow)"/>
+      ${m.fromForm ? `<rect x="${x}" y="${y}" width="4" height="${nodeH}" rx="2" fill="#C8842A"/>` : ''}
+      <text x="${pos.x + 2}" y="${y + 26}" text-anchor="middle" font-size="13" font-weight="600"
+        fill="${textColor}" font-family="'Playfair Display',serif">${displayName}</text>
+      <text x="${pos.x}" y="${y + 44}" text-anchor="middle" font-size="10" fill="#8A7A6A">
+        ${annee ? '🎂 ' + annee : ''} ${symbol}
+      </text>
+      ${m.lieu ? `<text x="${pos.x}" y="${y + 60}" text-anchor="middle" font-size="9" fill="#AAA">📍 ${m.lieu.substring(0,20)}</text>` : ''}
+    </g>`;
+  });
+
+  svg += `<defs><filter id="shadow" x="-20%" y="-20%" width="140%" height="140%">
+    <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#2C1A0E" flood-opacity="0.08"/>
+  </filter></defs></svg>`;
+
+  wrapper.innerHTML = svg;
+  updateStats();
+}
+
+// ===== MODAL =====
+function showMemberModal(idStr) {
+  const id = parseFloat(idStr);
+  const m = members.find(x => x.id === id);
+  if (!m) return;
+  currentMemberId = id;
+
+  document.getElementById('modal-name').textContent = `${m.prenom} ${m.nom}`.trim();
+
+  const pere = m.pereId ? members.find(x => x.id === m.pereId) : null;
+  const mere = m.mereId ? members.find(x => x.id === m.mereId) : null;
+  const conj = m.conjoint ? members.find(x => x.id === m.conjoint.id) : null;
+  const sibs = m.fratrie.map(sid => members.find(x => x.id === sid)).filter(Boolean);
+
+  let html = `
+    <p class="modal-detail"><strong>Statut :</strong> ${m.statut === 'decede' ? '✝️ Décédé(e)' : '🟢 Vivant(e)'}</p>
+    ${m.naissance ? `<p class="modal-detail"><strong>Naissance :</strong> ${new Date(m.naissance).toLocaleDateString('fr-FR')}</p>` : ''}
+    ${m.lieu ? `<p class="modal-detail"><strong>Lieu :</strong> 📍 ${m.lieu}</p>` : ''}
+    <hr style="margin:0.8rem 0;border:none;border-top:1px solid #EEE;">
+    ${pere ? `<p class="modal-detail"><strong>Père :</strong> ${pere.prenom} ${pere.nom}</p>` : ''}
+    ${mere ? `<p class="modal-detail"><strong>Mère :</strong> ${mere.prenom} ${mere.nom}</p>` : ''}
+    ${sibs.length ? `<p class="modal-detail"><strong>Fratrie :</strong> ${sibs.map(s => s.prenom + ' ' + s.nom).join(', ')}</p>` : ''}
+    ${conj ? `<p class="modal-detail"><strong>Conjoint(e) :</strong> ${conj.prenom} ${conj.nom} (${m.conjoint.statut})</p>` : ''}
+    ${m.notes ? `<p class="modal-detail"><strong>Notes :</strong> ${m.notes}</p>` : ''}
+    <p class="modal-detail" style="margin-top:0.8rem;font-size:0.78rem;color:#BBB;">${m.fromForm ? '✅ A rempli le formulaire' : '📋 Mentionné par un autre membre'}</p>
+  `;
+
+  document.getElementById('modal-content').innerHTML = html;
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal(e) {
+  if (!e || e.target === document.getElementById('modal-overlay')) {
+    document.getElementById('modal-overlay').classList.remove('open');
+  }
+}
+
+async function deleteMember() {
+  if (!currentMemberId) return;
+  if (!confirm('Supprimer ce membre ? Cette action est irréversible.')) return;
+  const target = members.find(m => m.id === currentMemberId);
+  if (target && target._docId) {
+    await deleteDoc(doc(db, "membres", target._docId));
+  }
+  members = members.filter(m => m.id !== currentMemberId);
+  for (const m of members) {
+    let changed = false;
+    const newFratrie = m.fratrie.filter(id => id !== currentMemberId);
+    if (newFratrie.length !== m.fratrie.length) { m.fratrie = newFratrie; changed = true; }
+    if (m.pereId === currentMemberId) { m.pereId = null; changed = true; }
+    if (m.mereId === currentMemberId) { m.mereId = null; changed = true; }
+    if (m.conjoint && m.conjoint.id === currentMemberId) { m.conjoint = null; changed = true; }
+    if (changed) await saveData(m);
+  }
+  closeModal();
+  showToast('🗑️ Membre supprimé.');
+}
+
+// ===== MEMBRES LIST =====
+function renderMembersList() {
+  const grid = document.getElementById('members-grid');
+  if (members.length === 0) {
+    grid.innerHTML = `<div class="empty-state" style="grid-column:1/-1">
+      <div class="empty-icon">👥</div>
+      <h3>Aucun membre encore</h3>
+      <p>Les inscriptions apparaîtront ici.</p>
+    </div>`;
+    return;
+  }
+  grid.innerHTML = members.sort((a,b) => (a.nom||'').localeCompare(b.nom||'')).map(m => {
+    const pere = m.pereId ? members.find(x => x.id === m.pereId) : null;
+    const mere = m.mereId ? members.find(x => x.id === m.mereId) : null;
+    return `<div class="member-card">
+      <div class="member-card-name">${m.prenom} ${m.nom}</div>
+      <div class="member-card-meta">
+        ${m.naissance ? `<span>🎂 ${new Date(m.naissance).toLocaleDateString('fr-FR')}</span>` : ''}
+        ${m.lieu ? `<span>📍 ${m.lieu}</span>` : ''}
+        ${pere ? `<span>👨 ${pere.prenom} ${pere.nom}</span>` : ''}
+        ${mere ? `<span>👩 ${mere.prenom} ${mere.nom}</span>` : ''}
+      </div>
+      <div style="margin-top:0.5rem;">
+        <span class="badge badge-${m.statut}">${m.statut === 'vivant' ? '🟢 Vivant(e)' : '✝️ Décédé(e)'}</span>
+        ${m.fromForm ? '<span class="badge" style="background:rgba(200,132,42,0.1);color:#C8842A;">✅ Formulaire</span>' : ''}
+      </div>
+      <div class="member-card-actions">
+        <button class="btn-action btn-outline" style="font-size:0.8rem;padding:0.4rem 0.8rem;" onclick="showMemberModal('${m.id}')">Détails</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ===== STATS =====
+function updateStats() {
+  document.getElementById('stat-membres').textContent = members.length;
+  const gens = new Set(members.filter(m => m.pereId || m.mereId).map(m => {
+    let g = 0, curr = m;
+    while (curr && (curr.pereId || curr.mereId)) {
+      g++;
+      curr = members.find(x => x.id === (curr.pereId || curr.mereId));
+      if (g > 20) break;
+    }
+    return g;
+  }));
+  document.getElementById('stat-generations').textContent = gens.size + 1 || 1;
+  const familles = new Set(members.filter(m => m.pereId && m.mereId).map(m => [m.pereId, m.mereId].sort().join('-')));
+  document.getElementById('stat-familles').textContent = familles.size;
+}
+
+// ===== ZOOM =====
+function changeZoom(delta) {
+  currentZoom = Math.min(2, Math.max(0.3, currentZoom + delta));
+  document.getElementById('tree-svg-wrapper').style.transform = `scale(${currentZoom})`;
+  document.getElementById('tree-svg-wrapper').style.transformOrigin = 'top left';
+}
+function resetZoom() {
+  currentZoom = 1;
+  document.getElementById('tree-svg-wrapper').style.transform = 'scale(1)';
+}
+
+// ===== UTILS =====
+async function clearAll() {
+  if (!confirm('⚠️ Effacer TOUS les membres ? Cette action est irréversible.')) return;
+  const snapshot = await getDocs(membersCol);
+  for (const d of snapshot.docs) {
+    await deleteDoc(doc(db, "membres", d.id));
+  }
+  members = [];
+  buildTree();
+  renderMembersList();
+  updateStats();
+  showToast('🗑️ Toutes les données ont été effacées.', '#C0544A');
+}
+
+function showToast(msg, color = '#6B8C6B') {
+  const toast = document.getElementById('toast');
+  toast.textContent = msg;
+  toast.style.background = color;
+  toast.classList.add('show');
+  setTimeout(() => toast.classList.remove('show'), 3000);
+}
+
+// Exposer les fonctions globalement
+window.showPage = showPage;
+window.switchAdminTab = switchAdminTab;
+window.addSibling = addSibling;
+window.toggleStatus = toggleStatus;
+window.submitForm = submitForm;
+window.buildTree = buildTree;
+window.showMemberModal = showMemberModal;
+window.closeModal = closeModal;
+window.deleteMember = deleteMember;
+window.renderMembersList = renderMembersList;
+window.clearAll = clearAll;
+window.changeZoom = changeZoom;
+window.resetZoom = resetZoom;
+</script>
+</body>
+</html>
